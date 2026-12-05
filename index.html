@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moje směny">
+<title>Moje směny</title>
+<meta name="theme-color" content="#5a4fe0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2250%22%20fill%3D%22%234a41c8%22/%3E%3Cpath%20d%3D%22M18%2050a32%2032%200%200%201%2064%200z%22%20fill%3D%22%23d64541%22/%3E%3Cpath%20d%3D%22M18%2050h64a32%2032%200%200%201-64%200z%22%20fill%3D%22%233e9b5a%22/%3E%3Crect%20x%3D%2218%22%20y%3D%2248.8%22%20width%3D%2264%22%20height%3D%222.4%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2219%22%20fill%3D%22%23fff%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2222%22%20fill%3D%22%231c1b33%22%3E1%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: klidný osobní nástroj, bez reklam a bez balastu
+   IDEA: barevná hlavička jako obálka diáře, pod ní bílé karty dnů
+   PICTURE: samotný měsíční kalendář, velká barevná políčka
+   COLOUR and TYPE: indigová hlavička, žlutá pro dnešek, barvy směn dodává uživatel; Nunito
+   LAYOUT: lišta měsíce, mřížka 7 sloupců, legenda dole, nastavení jako vysouvací list */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#15171a);--card:light-dark(#ffffff,#1f2226);--ink:light-dark(#1b1d21,#eceae4);--mute:light-dark(#6b6e75,#9a9ca2);--line:light-dark(#e2e0da,#2e3238);--acc:light-dark(#1b1d21,#eceae4);--empty:light-dark(#faf9f6,#1a1c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:900px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px;padding:4px 0 12px}
+.top h1{flex:1;margin:0;font-size:clamp(24px,5vw,34px);line-height:1.05;font-weight:800;text-transform:capitalize}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:20px}
+.ib svg{width:22px;height:22px}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mute);text-align:center;padding-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1;align-content:start;touch-action:pan-y}
+.c{position:relative;aspect-ratio:1/1.15;border-radius:10px;border:1px solid var(--line);background:var(--empty);padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left}
+.c.out{visibility:hidden}
+.c .h{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;min-height:0}
+.c .h+.h{border-top:1px solid rgba(255,255,255,.55)}
+.c .n{font-weight:800;font-size:15px;line-height:1}
+.c .t{font-size:11px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.c .t .to{display:none}
+.c.today{outline:3px solid var(--acc);outline-offset:-1px}
+.c .note{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+@media(min-width:620px){.c .n{font-size:18px}.c .t{font-size:13px}.c .t .to{display:inline}.c{aspect-ratio:1/0.95}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:14px 4px 4px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.hint{font-size:13px;color:var(--mute)}
+</style>
+<div class="app">
+  <div class="hero">
+  <div class="brand"><svg viewBox="0 0 100 100" width="38" height="38" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#ffffff" fill-opacity=".18"/><path d="M18 50a32 32 0 0 1 64 0z" fill="#d64541"/><path d="M18 50h64a32 32 0 0 1-64 0z" fill="#3e9b5a"/><rect x="18" y="48.8" width="64" height="2.4" fill="#ffffff"/><circle cx="50" cy="50" r="19" fill="#ffffff"/><text id="logoDay" x="50" y="58" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="22" fill="#1c1b33">1</text></svg><span>Moje směny</span></div>
+  <header class="top">
+    <button class="ib" id="prev" aria-label="Předchozí měsíc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="title"></h1>
+    <button class="ib" id="next" aria-label="Další měsíc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ib" id="openSet" aria-label="Nastavení"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <div class="wd"><div>Po</div><div>Út</div><div>St</div><div>Čt</div><div>Pá</div><div>So</div><div>Ne</div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="bar" id="bar" hidden><span id="barText"></span><button class="btn pri" id="barOk">OK</button></div>
+  <div class="legend" id="legend"></div>
+</div>
+<style>
+.bar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pal button{aspect-ratio:1;border-radius:10px;border:2px solid transparent}
+.pal button.on{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--card)}
+#colOv,#cfOv,#chOv{z-index:20}
+#qBtns .btn{flex:1 1 40%;color:#fff;font-weight:800}
+.sw{width:44px;height:44px;border:1px solid var(--line);border-radius:10px}
+</style>
+<div class="ov" id="colOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="colT"><h2 id="colT">Barva</h2>
+  <div class="pal" id="pal"></div>
+  <div class="acts"><button class="btn" id="colNo">Zrušit</button><button class="btn pri" id="colOk">OK</button></div>
+</div></div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,12,16,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.ov[hidden]{display:none}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:22px;line-height:1.1;font-weight:800}
+.sheet h3{margin:22px 0 8px;font-size:17px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row label{font-size:14px;color:var(--mute)}
+.fld{display:flex;flex-direction:column;gap:2px;flex:1 1 120px}
+input[type=text],input[type=time],input[type=date],select,textarea{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;width:100%}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+textarea{min-height:80px;resize:vertical}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.btn.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}
+.btn.del{color:#c0392b}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.tp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tp .times{grid-column:2/4;display:flex;gap:8px}
+.cyc{display:flex;flex-wrap:wrap;gap:6px}
+.cyc .st{display:flex;flex-direction:column;gap:2px;width:118px;font-size:12px;color:var(--mute)}
+.cyc select{min-height:40px;font-size:15px;padding:4px 6px}
+.box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+</style>
+
+<style>
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.c.pend{outline:2px dashed var(--mute);outline-offset:-3px}
+.rule{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rule i{width:14px;height:14px;border-radius:4px;flex:none}
+.rule span{flex:1}
+</style>
+<div class="ov" id="dayOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+  <h2 id="dayTitle"></h2>
+  <div class="box">
+    <div class="srow"><div class="fld"><label for="n1" id="l1">Směna</label><input type="text" id="n1" placeholder="např. Práce"></div><button class="sw" id="c1" data-sw="1" aria-label="Barva směny"></button></div>
+    <div class="row"><div class="fld"><label for="f1">Od</label><input type="time" id="f1"></div><div class="fld"><label for="e1">Do</label><input type="time" id="e1"></div></div>
+  </div>
+  <div class="box" id="box2" hidden>
+    <div class="srow"><div class="fld"><label for="n2">Odpolední směna (dole)</label><input type="text" id="n2" placeholder="např. Brigáda"></div><button class="sw" id="c2" data-sw="2" aria-label="Barva druhé směny"></button></div>
+    <div class="row"><div class="fld"><label for="f2">Od</label><input type="time" id="f2"></div><div class="fld"><label for="e2">Do</label><input type="time" id="e2"></div></div>
+    <button class="btn del" id="rm2">Odebrat druhou směnu</button>
+  </div>
+  <button class="btn" id="add2">+ Přidat druhou směnu</button>
+  <div class="row"><div class="fld"><label for="dn">Text ke dni (nepovinné)</label><textarea id="dn" placeholder="např. výměna směny"></textarea></div></div>
+  <div class="box">
+    <div class="row"><div class="fld"><label for="pat">Automatické vyplnění od tohoto dne</label><select id="pat">
+      <option value="">Ne, jen tento den</option>
+      <option value="popa">Po–Pá</option>
+      <option value="weeks">Krátký a dlouhý týden</option>
+      <option value="22">2 dny – 2 dny</option>
+      <option value="own">Jiné</option>
+    </select></div></div>
+    <p class="hint" id="patHint"></p>
+    <div id="offWrap" hidden>
+      <div class="row"><label><input type="checkbox" id="offOn"> Chcete vyplnit i volné dny?</label></div>
+      <div class="srow" id="offRow" hidden><div class="fld"><label for="n0">Název volného dne</label><input type="text" id="n0" placeholder="např. Volno"></div><button class="sw" id="c0" data-sw="0" aria-label="Barva volného dne"></button></div>
+    </div>
+  </div>
+  <p class="hint" id="dayMsg" aria-live="polite"></p>
+  <div class="acts"><button class="btn del" id="dClear">Vymazat den</button><button class="btn" id="dCancel">Zrušit</button><button class="btn pri" id="dSave">Uložit</button></div>
+</div></div>
+
+<div class="ov" id="setOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <h2 id="setTitle">Nastavení</h2>
+  <h3>Automatická vyplnění</h3>
+  <p class="hint">Když vzorec přestane platit, smaž ho. Ručně zadané dny zůstanou.</p>
+  <div id="rules"></div>
+  <h3>Data</h3>
+  <p class="hint">Směny jsou uložené jen v tomto zařízení. Pro přenos mezi mobilem a počítačem je ulož do souboru a nahraj na druhém zařízení.</p>
+  <div class="row"><button class="btn" id="exp">Uložit do souboru</button><label class="btn" style="display:inline-flex;align-items:center">Nahrát ze souboru<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn" id="copy">Zkopírovat data</button></div>
+  <div class="row"><div class="fld"><label for="paste">Nebo vlož zkopírovaná data</label><textarea id="paste" placeholder="Sem vlož text zkopírovaný z druhého zařízení"></textarea></div></div>
+  <div class="row"><button class="btn" id="pasteGo">Načíst vložená data</button><span class="hint" id="dataMsg" aria-live="polite"></span></div>
+  <div class="row"><button class="btn del" id="wipe">Smazat všechno</button></div>
+  <h3>Jazyk / Language</h3>
+  <div class="row"><div class="fld"><select id="lang" aria-label="Jazyk / Language"><option value="">Automaticky / Auto</option><option value="cs">Čeština</option><option value="en">English</option></select></div></div>
+  <h3>Připomínka zápisu směny (nepovinná)</h3>
+  <p class="hint">Slouží k tomu, abys nezapomněl každý den zapsat, jestli jsi byl v práci, a měl tak přehled o odpracovaných dnech v měsíci.</p>
+  <p class="hint">Upozornění neposílá tato aplikace, ale kalendář ve tvém mobilu. Do něj se jednou přidá opakovaná událost, která tě každý den v nastavený čas upozorní. Po klepnutí na upozornění otevřeš aplikaci a dnešní den zapíšeš jedním klepnutím.</p>
+  <div class="row"><div class="fld" style="flex:0 1 140px"><label for="remT">Čas</label><input type="time" id="remT" value="17:00"></div><button class="btn pri" id="remAdd" style="align-self:flex-end">Přidat upozornění do kalendáře v mobilu</button></div>
+  <p class="hint">Android s Google Kalendářem: soubor nemusí jít otevřít. Pak v kalendáři vytvoř událost, která se opakuje každý den v tomto čase, a do popisu vlož odkaz na aplikaci.</p>
+  <div class="row"><button class="btn" id="remCopy">Zkopírovat odkaz na aplikaci</button><button class="btn del" id="remOff" hidden>Vypnout připomínku</button><span class="hint" id="remMsg" aria-live="polite"></span></div>
+  <div id="support" hidden>
+  <h3>Zpětná vazba</h3>
+  <p class="hint">Chybí ti něco nebo něco nefunguje? Napiš autorovi.</p>
+  <div class="row"><a class="btn" id="feedback" href="#" style="display:inline-flex;align-items:center;text-decoration:none">Napsat zpětnou vazbu</a><span class="hint" id="fbAddr"></span></div>
+  </div>
+  <h3>O aplikaci</h3>
+  <p class="hint">Moje směny. Zdarma, bez reklam, bez záruky. Volně šiřitelná pro nekomerční použití. Aplikace žádná data nikam neposílá, vše zůstává v tomto zařízení.</p>
+  <p class="hint">© 2026 Michal Brath · licence PolyForm Noncommercial 1.0.0</p>
+  <div class="acts"><button class="btn pri" id="closeSet">Hotovo</button></div>
+</div></div>
+
+<div class="ov" id="chOv" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="chText"><h2 id="chText"></h2>
+  <div id="chStep1"><div class="acts"><button class="btn" id="chNo">Zpět</button><button class="btn" id="chBoth">Ponechat obojí</button><button class="btn pri" id="chSwap">Zaměnit</button></div></div>
+  <div id="chStep2" hidden><p>Chcete přidat čas nové práce? Bez času se den rozdělí napůl.</p>
+    <div class="row"><div class="fld"><label for="chF">Od</label><input type="time" id="chF"></div><div class="fld"><label for="chE">Do</label><input type="time" id="chE"></div></div>
+    <div class="acts"><button class="btn" id="chHalf">Bez času, rozdělit napůl</button><button class="btn pri" id="chTime">Uložit s časem</button></div></div>
+</div></div>
+<div class="ov" id="qOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qT"><h2 id="qT">Byl jsi dnes v práci?</h2>
+  <p class="hint" id="qHint">Vyber, co dnes platí:</p><div class="row" id="qBtns"></div>
+  <div class="acts"><button class="btn" id="qSkip">Přeskočit</button></div></div></div>
+<div class="ov" id="cfOv" hidden><div class="sheet" role="alertdialog" aria-modal="true"><h2 id="cfText"></h2><div class="acts"><button class="btn" id="cfNo">Zpět</button><button class="btn pri" id="cfYes">Ano</button></div></div></div>
+
+<style>
+/* vzhled: výrazný, barevná hlavička */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+:root{--bg:#f4f3fa;--card:#ffffff;--ink:#1c1b33;--mute:#77768f;--line:#e6e4f0;--app:#3d35a8;--app2:#5a4fe0;--acc:#3d35a8;--sun:#ffc23d;--red:#e5484d;--fill:#efedf8;--empty:#ffffff}
+body{font:17px/1.4 Nunito,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.app{padding-top:0}
+.hero{margin:0 -12px;padding:max(14px,env(safe-area-inset-top)) 16px 12px;background:linear-gradient(160deg,var(--app2),var(--app));color:#fff;border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(61,53,168,.25);margin-bottom:14px}
+@media(min-width:924px){.hero{margin:0 0 14px;border-radius:0 0 26px 26px}}
+.top{padding:4px 0 16px;gap:6px}
+.brand{display:flex;align-items:center;gap:8px;padding-top:6px;font-weight:800;font-size:15px;color:rgba(255,255,255,.92)}
+.top h1{order:-1;display:flex;flex-direction:column;font-weight:900;line-height:1;white-space:nowrap}
+.top h1 span{font-size:clamp(32px,9vw,44px);letter-spacing:-.01em}
+.top h1 span::first-letter{text-transform:uppercase}
+.top h1 small{font-size:17px;font-weight:700;opacity:.75;margin-top:4px}
+.ib{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:50%}
+.ib:active{background:rgba(255,255,255,.3)}
+.wd{color:rgba(255,255,255,.8);font-weight:800;font-size:13px;padding-bottom:2px}
+.grid{gap:6px}
+.c{aspect-ratio:1/1.3;border:0;border-radius:16px;background:var(--card);box-shadow:0 2px 6px rgba(28,27,51,.07)}
+.c .h{padding:6px 7px}
+.c .n{font-weight:900;font-size:20px}
+.c .t{font-weight:700}
+.c.today{outline:0;box-shadow:0 0 0 3px var(--sun),0 4px 10px rgba(255,194,61,.45)}
+.c.today .n{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;margin:-3px 0 0 -4px;border-radius:14px;background:var(--sun);color:var(--ink);font-size:17px}
+.c .h+.h{border-top:2px solid rgba(255,255,255,.8)}
+.c.two .h{padding:2px 6px;justify-content:center}
+.c.two .n{font-size:14px;margin-bottom:0}
+.c.two .t{line-height:1}
+.c.two.today .n{height:20px;min-width:20px;font-size:13px;margin:0}
+.c.two .t{font-size:10px}
+@media(min-width:620px){.c{aspect-ratio:1/0.95}.c .n{font-size:24px}}
+.legend{border:0;margin-top:14px;padding:12px 16px;background:var(--card);border-radius:18px;font-size:15px;font-weight:700;color:var(--ink);box-shadow:0 2px 6px rgba(28,27,51,.07)}
+.legend i{width:14px;height:14px;border-radius:50%}
+.bar{border:0;border-radius:18px;background:var(--ink);color:#fff;font-weight:700;font-size:15px}
+.bar .btn.pri{background:var(--sun);color:var(--ink)}
+.hint{font-size:13px;color:var(--mute)}
+.ov{background:rgba(28,27,51,.4)}
+.sheet{background:var(--bg);border-radius:24px 24px 0 0;padding:0 16px max(18px,env(safe-area-inset-bottom));overflow-x:hidden}
+@media(min-width:700px){.sheet{border-radius:24px}}
+.sheet h2{margin:0 -16px 14px;padding:18px 16px 16px;background:linear-gradient(160deg,var(--app2),var(--app));color:#fff;font-size:22px;font-weight:900;text-align:center}
+#dayTitle::first-letter{text-transform:uppercase}
+.sheet h3{font-size:14px;font-weight:900;color:var(--app);margin:22px 0 6px 4px}
+.box{background:var(--card);border:0;border-radius:18px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 6px rgba(28,27,51,.05)}
+.row label{font-size:13px;font-weight:700;color:var(--mute)}
+input[type=text],input[type=time],input[type=date],select,textarea{border:0;background:var(--fill);border-radius:12px;font-size:17px}
+.btn{border:0;background:var(--card);color:var(--app);font-weight:800;font-size:16px;border-radius:14px;box-shadow:0 2px 6px rgba(28,27,51,.06)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--app);color:#fff}
+.btn.del{color:var(--red)}
+.box .btn{background:var(--fill);box-shadow:none}
+#add2{width:100%}
+.acts{gap:10px}
+.sw{border:0;border-radius:50%;box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line)}
+.pal{background:var(--card);padding:16px;border-radius:18px;gap:12px}
+.pal button{border-radius:50%;border:0}
+.pal button.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+.rule{padding:12px 14px;background:var(--card);border:0;border-radius:16px;margin:6px 0;font-weight:700}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--app);vertical-align:-5px;margin-right:6px}
+#cfText,#chText{font-size:19px}
+.row label.btn{font-size:16px;font-weight:800;color:var(--app)}
+
+</style>
+<script>
+{
+const KEY='planovac-smen-v4';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const kd=d=>key(d.getFullYear(),d.getMonth(),d.getDate());
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const diff=(a,b)=>Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/864e5);
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const mondayOf=d=>addD(d,-((d.getDay()+6)%7));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const now=new Date(),today=kd(now);
+const FEEDBACK_EMAIL='mojesmeny.app@gmail.com';
+const EN={'Předchozí měsíc':'Previous month','Další měsíc':'Next month','Nastavení':'Settings','Po':'Mon','Út':'Tue','St':'Wed','Čt':'Thu','Pá':'Fri','So':'Sat','Ne':'Sun','Barva':'Colour','Zrušit':'Cancel','Směna':'Shift','např. Práce':'e.g. Work','Barva směny':'Shift colour','Od':'From','Do':'To','Odpolední směna (dole)':'Afternoon shift (bottom)','např. Brigáda':'e.g. Side job','Barva druhé směny':'Second shift colour','Odebrat druhou směnu':'Remove second shift','+ Přidat druhou směnu':'+ Add second shift','Text ke dni (nepovinné)':'Note for the day (optional)','např. výměna směny':'e.g. swapped shift','Automatické vyplnění od tohoto dne':'Auto-fill from this day','Ne, jen tento den':'No, just this day','Po–Pá':'Mon–Fri','Krátký a dlouhý týden':'Short and long week','2 dny – 2 dny':'2 days on – 2 days off','Jiné':'Other','Chcete vyplnit i volné dny?':'Fill in days off too?','Název volného dne':'Day off name','např. Volno':'e.g. Day off','Barva volného dne':'Day off colour','Vymazat den':'Clear day','Uložit':'Save','Automatická vyplnění':'Auto-fills','Když vzorec přestane platit, smaž ho. Ručně zadané dny zůstanou.':'When a pattern no longer applies, delete it. Days you entered by hand stay.','Data':'Data','Směny jsou uložené jen v tomto zařízení. Pro přenos mezi mobilem a počítačem je ulož do souboru a nahraj na druhém zařízení.':'Your shifts are stored only on this device. To move them between phone and computer, save them to a file and load it on the other device.','Uložit do souboru':'Save to file','Nahrát ze souboru':'Load from file','Zkopírovat data':'Copy data','Nebo vlož zkopírovaná data':'Or paste copied data','Sem vlož text zkopírovaný z druhého zařízení':'Paste the text copied from the other device','Načíst vložená data':'Load pasted data','Smazat všechno':'Delete everything','Hotovo':'Done','Zpět':'Back','Ponechat obojí':'Keep both','Zaměnit':'Replace','Chcete přidat čas nové práce? Bez času se den rozdělí napůl.':'Add a time for the new job? Without a time the day is split in half.','Bez času, rozdělit napůl':'No time, split in half','Uložit s časem':'Save with time','Ano':'Yes','Automaticky / Auto':'Automaticky / Auto','Podpora':'Support','Aplikace je zdarma a bez reklam. Pokud ti pomáhá, můžeš autora podpořit dobrovolným příspěvkem.':'The app is free and ad-free. If it helps you, you can support the author with a voluntary donation.','Podpořit autora':'Donate','Napsat zpětnou vazbu':'Send feedback','O aplikaci':'About','Moje směny. Zdarma, bez reklam, licence MIT, bez záruky. Aplikace žádná data nikam neposílá, vše zůstává v tomto zařízení.':'My Shift Days. Free, no ads, MIT licence, no warranty. The app sends no data anywhere, everything stays on this device.',
+'Moje směny':'My Shift Days','Volno':'Day off','Klepni na den a zadej směnu.':'Tap a day and enter a shift.','Tento den se řídí vzorcem {0} od {1}.':'This day follows the pattern {0} from {1}.','Pro automatické vyplnění napiš název směny.':'Enter a shift name to use auto-fill.','Klepni na dny, kdy máš {0}. Opětovné klepnutí označení zruší. Pak potvrď.':'Tap the days you have {0}. Tap again to unmark. Then confirm.','OK, uložit':'OK, save','Od {0} už máš zapsané směny. Přepsat všechno od tohoto dne na {1}? Texty u dnů zůstanou.':'You already have shifts from {0}. Overwrite everything from this day with {1}? Notes stay.','Den {0} už má: {1}. Co s ním?':'{0} already has: {1}. What should happen?','bez názvu':'no name',' a ':' and ','Zatím žádné automatické vyplnění.':'No auto-fill yet.','Smazat':'Delete','od':'from','Smazat toto automatické vyplnění? Ručně zadané dny zůstanou.':'Delete this auto-fill? Days you entered by hand stay.','Data načtena.':'Data loaded.','Tohle nejsou data z plánovače směn.':'This is not data from this app.','Soubor uložen.':'File saved.','Uložení se nepovedlo. Použij Zkopírovat data.':'Saving failed. Use Copy data.','Ukládání souboru tady není dostupné. Použij Zkopírovat data.':'Saving files is not available here. Use Copy data.','Zkopírováno. Na druhém zařízení vlož do pole níže.':'Copied. On the other device paste it into the field below.','Data jsou v poli níže, zkopíruj je ručně.':'The data is in the field below, copy it by hand.','Opravdu smazat všechny směny i automatická vyplnění?':'Really delete all shifts and auto-fills?','Vše smazáno.':'Everything deleted.','Směna pondělí až pátek, sobota a neděle volno.':'Shift Monday to Friday, Saturday and Sunday off.','Den, na který jsi klepl, je v dlouhém týdnu. Dlouhý týden Po, Út, Pá, So, Ne, krátký St, Čt.':'The day you tapped is in the long week. Long week Mon, Tue, Fri, Sat, Sun; short week Wed, Thu.','2 dny směna, 2 dny volno, začíná tímto dnem.':'2 days on, 2 days off, starting this day.','Po uložení se ukáže kalendář a označíš dny, kdy máš tuto práci. Nic se neopakuje.':'After saving, the calendar shows and you mark the days you have this job. Nothing repeats.','Ranní směna (nahoře)':'Morning shift (top)','Připomínka zápisu směny (nepovinná)':'Shift log reminder (optional)','Slouží k tomu, abys nezapomněl každý den zapsat, jestli jsi byl v práci, a měl tak přehled o odpracovaných dnech v měsíci.':'It helps you remember to record every day whether you worked, so you keep track of your working days in the month.','Upozornění neposílá tato aplikace, ale kalendář ve tvém mobilu. Do něj se jednou přidá opakovaná událost, která tě každý den v nastavený čas upozorní. Po klepnutí na upozornění otevřeš aplikaci a dnešní den zapíšeš jedním klepnutím.':'The notification does not come from this app but from the calendar on your phone. A repeating event is added to it once and alerts you every day at the set time. Tap the notification to open the app and record today with one tap.','Čas':'Time','Přidat upozornění do kalendáře v mobilu':'Add alert to my phone calendar','Android s Google Kalendářem: soubor nemusí jít otevřít. Pak v kalendáři vytvoř událost, která se opakuje každý den v tomto čase, a do popisu vlož odkaz na aplikaci.':'Android with Google Calendar: the file may not open. Then create an event in your calendar that repeats every day at this time and paste the app link into its description.','Zkopírovat odkaz na aplikaci':'Copy app link','Zpětná vazba':'Feedback','Chybí ti něco nebo něco nefunguje? Napiš autorovi.':'Missing something or something not working? Write to the author.','Napsat zpětnou vazbu':'Send feedback','Moje směny. Zdarma, bez reklam, bez záruky. Volně šiřitelná pro nekomerční použití. Aplikace žádná data nikam neposílá, vše zůstává v tomto zařízení.':'My Shift Days. Free, no ads, no warranty. Free to share for non-commercial use. The app sends no data anywhere, everything stays on this device.','© 2026 Michal Brath · licence PolyForm Noncommercial 1.0.0':'© 2026 Michal Brath · PolyForm Noncommercial License 1.0.0','Byl jsi dnes v práci?':'Did you work today?','Vyber, co dnes platí:':'Choose what applies today:','Přeskočit':'Skip','Nejdřív si v kalendáři zadej aspoň jednu směnu.':'First enter at least one shift in the calendar.','Moje směny: byl jsi dnes v práci?':'My Shift Days: did you work today?','Otevři aplikaci a zapiš dnešní den:':'Open the app and record today:','Odkaz zkopírován.':'Link copied.','Vypnout připomínku':'Turn off reminder','Připomínka vypnuta. Událost smaž ještě v kalendáři telefonu.':'Reminder turned off. Also delete the event in your phone calendar.','Soubor připomínky uložen. Otevři ho a přidej do kalendáře.':'Reminder file saved. Open it and add it to your calendar.','Volno':'Day off'};
+let LANG='cs';
+const tr=(t,...a)=>(LANG==='en'&&EN[t]!==undefined?EN[t]:t).replace(/\{(\d)\}/g,(m,i)=>a[i]);
+const LOC=()=>LANG==='en'?'en-GB':'cs-CZ';
+const fd=d=>d.toLocaleDateString(LOC());
+const PAL=['#d64541','#e8455e','#c2185b','#8e44ad','#5e35b1','#3949ab','#2f6fd1','#0288d1','#00838f','#00897b','#3e9b5a','#7cb342','#c0ca33','#f4c430','#e8902c','#e65100','#8d6e63','#546e7a'];
+const PN={popa:'Po–Pá',weeks:'Krátký a dlouhý týden','22':'2 dny – 2 dny',own:'Jiné'};
+/* S.days[k] = {a:slot|null,b:slot|null,note,blank}; slot = {n,c,f,e}; S.rules = [{id,start,anchor,kind,cycle:[slot|null]}] */
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||typeof S.days!=='object'||!Array.isArray(S.rules))S={days:{},rules:[]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let Y=now.getFullYear(),M=now.getMonth(),cur=null,paint=null;
+function txt(hex){const h=(hex||'#888').replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>160?'#1b1d21':'#ffffff'}
+const fmtT=t=>t?t.replace(/^0(\d)/,'$1'):'';
+
+function ruleSlot(k){const d=parse(k);let best=null;
+  for(const r of S.rules){if(k<r.start||!r.cycle.length)continue;if(!best||r.start>=best.start)best=r}
+  if(!best)return undefined;
+  const i=diff(d,parse(best.anchor||best.start)),n=best.cycle.length;return best.cycle[((i%n)+n)%n]}
+function dayOf(k){const D=S.days[k];if(D)return D;const s=ruleSlot(k);return s?{a:s,b:null,note:'',auto:1}:null}
+function slots(D){if(!D||!D.a)return[];const a=[D.a];if(D.b)a.push(D.b);if(a.length===2&&a[0].f&&a[1].f&&a[1].f<a[0].f)a.reverse();return a}
+
+function render(){
+  $('title').innerHTML=`<span>${new Date(Y,M,1).toLocaleDateString(LOC(),{month:'long'})}</span><small>${Y}</small>`;
+  const first=(new Date(Y,M,1).getDay()+6)%7,n=new Date(Y,M+1,0).getDate(),seen=new Map();
+  let h='';for(let i=0;i<first;i++)h+='<div class="c out"></div>';const tail=(7-(first+n)%7)%7;
+  for(let d=1;d<=n;d++){const k=key(Y,M,d);let D=dayOf(k);
+    if(paint&&k in paint.draft)D=paint.draft[k];
+    const sl=slots(D);let inner='';
+    if(!sl.length)inner=`<div class="h"><span class="n">${d}</span></div>`;
+    sl.forEach((s,i)=>{const c=s.c||'#9aa0a6';if(s.n||s.o)seen.set((s.n||'\u0001')+c,{n:s.n||tr('Volno'),c});
+      inner+=`<div class="h" style="background:${esc(c)};color:${txt(c)}">${i===0?`<span class="n">${d}</span>`:''}<span class="t">${s.f?esc(fmtT(s.f))+(s.e?`<span class="to">–${esc(fmtT(s.e))}</span>`:''):esc(s.n)}</span></div>`});
+    const col=sl.length?txt(sl[0].c):'var(--ink)';
+    h+=`<button class="c${sl.length>1?' two':''}${k===today?' today':''}" data-k="${k}" style="color:${col}" aria-label="${d}. ${sl.map(s=>esc(s.n)).join(' a ')}">${inner}${D&&D.note?'<span class="note"></span>':''}</button>`}
+  for(let i=0;i<tail;i++)h+='<div class="c out"></div>';
+  $('grid').innerHTML=h;
+  $('legend').innerHTML=[...seen.values()].map(s=>`<span><i style="background:${esc(s.c)}"></i>${esc(s.n)}</span>`).join('')||`<span class="hint">${tr('Klepni na den a zadej směnu.')}</span>`;
+}
+function go(dm){M+=dm;if(M<0){M=11;Y--}if(M>11){M=0;Y++}render()}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+let sx=null,sy=null;
+$('grid').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('grid').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?1:-1);sx=null});
+const ovs=()=>[...document.querySelectorAll('.ov')];
+document.addEventListener('keydown',e=>{if(ovs().some(o=>!o.hidden)){if(e.key==='Escape'){ovs().forEach(o=>o.hidden=true);render()}return}
+  if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+for(const o of ovs())o.addEventListener('click',e=>{if(e.target===o){o.hidden=true;render()}});
+
+let cfFn=null;
+function confirmBox(text,fn){$('cfText').textContent=text;cfFn=fn;$('cfOv').hidden=false}
+$('cfNo').onclick=()=>{$('cfOv').hidden=true};
+$('cfYes').onclick=()=>{$('cfOv').hidden=true;if(cfFn)cfFn()};
+
+/* paleta barev s OK */
+const col={0:'#3e9b5a',1:'#d64541',2:'#2f6fd1'};let colFor=null,colSel=null;
+function paintSw(){for(const i of [0,1,2])$('c'+i).style.background=col[i]}
+function rPal(){$('pal').innerHTML=PAL.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===colSel?'on':''}" aria-label="${c}"></button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;colFor=b.dataset.sw;colSel=col[colFor];rPal();$('colOv').hidden=false});
+$('pal').onclick=e=>{const c=e.target.dataset.c;if(c){colSel=c;rPal()}};
+$('colNo').onclick=()=>{$('colOv').hidden=true};
+$('colOk').onclick=()=>{if(colSel)col[colFor]=colSel;paintSw();$('colOv').hidden=true};
+
+/* okno dne */
+function setSlot(i,s){$('n'+i).value=s?s.n||'':'';if(i)$('f'+i).value=s?s.f||'':'',$('e'+i).value=s?s.e||'':'';if(s&&s.c)col[i]=s.c}
+function readSlot(i){const n=$('n'+i).value.trim();if(!n)return null;const s={n,c:col[i]};if(i){const f=$('f'+i).value,e=$('e'+i).value;if(f)s.f=f;if(e)s.e=e}return s}
+function show2(on){$('box2').hidden=!on;$('add2').hidden=on;$('l1').textContent=tr(on?'Ranní směna (nahoře)':'Směna')}
+const PH={'':'',popa:'Směna pondělí až pátek, sobota a neděle volno.',weeks:'Den, na který jsi klepl, je v dlouhém týdnu. Dlouhý týden Po, Út, Pá, So, Ne, krátký St, Čt.','22':'2 dny směna, 2 dny volno, začíná tímto dnem.',own:'Po uložení se ukáže kalendář a označíš dny, kdy máš tuto práci. Nic se neopakuje.'};
+function patUI(){const p=$('pat').value;$('patHint').textContent=PH[p]?tr(PH[p]):'';$('offWrap').hidden=!p;$('offRow').hidden=!$('offOn').checked}
+$('pat').onchange=patUI;$('offOn').onchange=patUI;
+$('grid').onclick=e=>{const b=e.target.closest('.c[data-k]');if(!b)return;const k=b.dataset.k;
+  if(paint){markDay(k);return}
+  cur=k;const D=dayOf(k),sl=slots(D);
+  $('dayTitle').textContent=parse(k).toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
+  col[1]='#d64541';col[2]='#2f6fd1';col[0]='#3e9b5a';const js=sl.filter(x=>!x.o);setSlot(1,js[0]);setSlot(2,js[1]);setSlot(0,null);show2(!!js[1]);
+  $('dn').value=D&&D.note||'';$('pat').value='';$('offOn').checked=false;$('dayMsg').textContent='';
+  const R=[...S.rules].reverse().find(r=>r.start===k);
+  if(R){const w=R.cycle.find(x=>x&&!x.o)||R.cycle.find(Boolean),o=R.cycle.find(x=>x&&x.o);
+    if(w&&!(D&&!D.auto)){setSlot(1,w)}
+    if(!(D&&!D.auto&&!(D.b||D.note)))$('pat').value=R.kind;if(o){$('offOn').checked=true;$('n0').value=o.n||'';col[0]=o.c}}
+  else{const c=coverRule(k);if(c)$('dayMsg').textContent=tr('Tento den se řídí vzorcem {0} od {1}.',tr(PN[c.kind]),fd(parse(c.start)))}
+  patUI();paintSw();$('dayOv').hidden=false};
+function coverRule(k){let best=null;for(const r of S.rules){if(k<r.start||!r.cycle.length)continue;if(!best||r.start>=best.start)best=r}return best}
+$('add2').onclick=()=>show2(true);
+$('rm2').onclick=()=>{setSlot(2,null);show2(false)};
+function cycleFor(p,w,o){return{popa:[w,w,w,w,w,o,o],weeks:[w,w,o,o,w,w,w,o,o,w,w,o,o,o],'22':[w,w,o,o]}[p]}
+$('dSave').onclick=()=>{let a=readSlot(1),b=$('box2').hidden?null:readSlot(2);if(!a&&b){a=b;b=null}
+  const note=$('dn').value.trim(),p=$('pat').value,off=$('offOn').checked?{n:$('n0').value.trim(),c:col[0],o:1}:null;
+  if(p&&!a){$('dayMsg').textContent=tr('Pro automatické vyplnění napiš název směny.');return}
+  if(p==='own'){paint={on:a,off,draft:{}};paint.draft[cur]={a,b,note};$('dayOv').hidden=true;
+    $('bar').hidden=false;$('barText').textContent=tr('Klepni na dny, kdy máš {0}. Opětovné klepnutí označení zruší. Pak potvrď.',a.n);$('barOk').textContent=tr('OK, uložit');render();return}
+  if(p){const st=parse(cur),anchor=p==='popa'||p==='weeks'?kd(mondayOf(st)):cur,k0=cur;
+    const apply=wipe=>{if(wipe){for(const k in S.days)if(k>k0){const n=S.days[k].note;if(n)S.days[k]={a:null,b:null,note:n};else delete S.days[k]}
+        S.rules=S.rules.filter(r=>r.start<k0)}
+      S.rules=S.rules.filter(r=>r.start!==k0);S.rules.push({id:uid(),start:k0,anchor,kind:p,cycle:cycleFor(p,a,off)});
+      if(b||note)S.days[k0]={a,b,note};else delete S.days[k0];save();$('dayOv').hidden=true;render()};
+    const later=Object.keys(S.days).some(k=>k>k0&&(S.days[k].a||S.days[k].blank))||S.rules.some(r=>r.start>k0);
+    if(later){confirmBox(tr('Od {0} už máš zapsané směny. Přepsat všechno od tohoto dne na {1}? Texty u dnů zůstanou.',fd(st),tr(PN[p])),()=>apply(true));return}
+    apply(false);return}
+  else if(!a&&!note){if(ruleSlot(cur))S.days[cur]={a:null,b:null,note:'',blank:1};else delete S.days[cur]}
+  else S.days[cur]={a,b,note};
+  save();$('dayOv').hidden=true;render()};
+$('dClear').onclick=()=>{if(ruleSlot(cur))S.days[cur]={a:null,b:null,note:'',blank:1};else delete S.days[cur];save();$('dayOv').hidden=true;render()};
+$('dCancel').onclick=()=>{$('dayOv').hidden=true};
+$('barOk').onclick=()=>{if(paint){const months=new Set();
+    for(const k in paint.draft){const D=paint.draft[k];months.add(k.slice(0,7));
+      if(D&&(D.a||D.note))S.days[k]=D;else if(ruleSlot(k))S.days[k]={a:null,b:null,note:'',blank:1};else delete S.days[k]}
+    if(paint.off)for(const ym of months){const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate();
+      for(let d=1;d<=n;d++){const k=key(y,m-1,d);if(!slots(dayOf(k)).length){const o=S.days[k];S.days[k]={a:paint.off,b:null,note:o&&o.note||''}}}}
+    paint=null;save()}
+  $('bar').hidden=true;render()};
+
+/* ruční označování (Jiné) */
+const same=(x,y)=>x&&y&&x.n===y.n&&x.c===y.c;
+function curOf(k){const D=k in paint.draft?paint.draft[k]:dayOf(k);return D?{a:D.a||null,b:D.b||null,note:D.note||''}:{a:null,b:null,note:''}}
+function markDay(k){const D=curOf(k),on=paint.on;
+  if(same(D.a,on)||same(D.b,on)){if(same(D.a,on)){D.a=D.b;D.b=null}else D.b=null;paint.draft[k]=D;render();return}
+  const jobs=[D.a,D.b].filter(x=>x&&!x.o);
+  if(!jobs.length){paint.draft[k]={a:on,b:null,note:D.note};render();return}
+  ask(k,D,jobs)}
+let ch=null;
+function ask(k,D,jobs){ch={k,D};const nm=jobs.map(j=>j.n||tr('bez názvu')).join(tr(' a '));
+  $('chText').textContent=tr('Den {0} už má: {1}. Co s ním?',fd(parse(k)),nm);
+  $('chBoth').hidden=jobs.length>1;$('chStep1').hidden=false;$('chStep2').hidden=true;$('chOv').hidden=false}
+$('chSwap').onclick=()=>{paint.draft[ch.k]={a:paint.on,b:null,note:ch.D.note};$('chOv').hidden=true;render()};
+$('chBoth').onclick=()=>{$('chStep1').hidden=true;$('chStep2').hidden=false;$('chF').value=paint.on.f||'';$('chE').value=paint.on.e||''};
+function keepBoth(withTime){const n=Object.assign({},paint.on);if(withTime){const f=$('chF').value,e=$('chE').value;if(f)n.f=f;else delete n.f;if(e)n.e=e;else delete n.e}
+  const first=ch.D.a&&!ch.D.a.o?ch.D.a:ch.D.b;paint.draft[ch.k]={a:first,b:n,note:ch.D.note};$('chOv').hidden=true;render()}
+$('chTime').onclick=()=>keepBoth(true);
+$('chHalf').onclick=()=>keepBoth(false);
+$('chNo').onclick=()=>{$('chOv').hidden=true};
+
+/* denní dotaz */
+function knownTypes(){const m=new Map();const add=x=>{if(x&&(x.n||x.o)){const k=(x.n||'')+'|'+x.c;if(!m.has(k))m.set(k,x)}};
+  for(const r of S.rules)r.cycle.forEach(add);for(const k in S.days){const D=S.days[k];add(D.a);add(D.b)}return[...m.values()]}
+function askToday(){const ts=knownTypes();
+  $('qHint').textContent=tr(ts.length?'Vyber, co dnes platí:':'Nejdřív si v kalendáři zadej aspoň jednu směnu.');
+  $('qBtns').innerHTML=ts.map((x,i)=>`<button class="btn" data-q="${i}" style="background:${esc(x.c)};color:${txt(x.c)}">${esc(x.n||tr('Volno'))}</button>`).join('');
+  $('qBtns').onclick=e=>{const i=e.target.dataset.q;if(i===undefined)return;const x=ts[+i],o=S.days[today];
+    S.days[today]={a:{n:x.n,c:x.c,...(x.o?{o:1}:{}),...(x.f?{f:x.f}:{}),...(x.e?{e:x.e}:{})},b:null,note:o&&o.note||''};S.asked=today;save();$('qOv').hidden=true;render()};
+  $('qOv').hidden=false}
+$('qSkip').onclick=()=>{S.asked=today;save();$('qOv').hidden=true};
+function remDue(){if(location.hash==='#dnes')return true;const t=S.remT;if(!t||S.asked===today)return false;
+  const[h,mi]=t.split(':').map(Number);return now.getHours()*60+now.getMinutes()>=h*60+mi&&!(S.days[today]&&S.days[today].a)}
+const appUrl=()=>location.href.split('#')[0]+'#dnes';
+function ics(t){const[h,mi]=t.split(':');const d=today.replace(/-/g,''),st=`${d}T${h}${mi}00`,u='moje-smeny-'+Date.now()+'@local';
+  const T=tr('Moje směny: byl jsi dnes v práci?'),D=tr('Otevři aplikaci a zapiš dnešní den:')+' '+appUrl();
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Moje smeny//CS','BEGIN:VEVENT','UID:'+u,'DTSTAMP:'+d+'T000000Z','DTSTART:'+st,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:'+T,'DESCRIPTION:'+D.replace(/,/g,'\\,'),'URL:'+appUrl(),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+T,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+$('remAdd').onclick=async()=>{const t=$('remT').value||'17:00';S.remT=t;save();$('remOff').hidden=false;const data=ics(t),fn='moje-smeny-pripominka.ics';
+  try{if(dl){await dl.save({filename:fn,data});$('remMsg').textContent=tr('Soubor připomínky uložen. Otevři ho a přidej do kalendáře.');return}}catch(e){}
+  try{const u=URL.createObjectURL(new Blob([data],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('remMsg').textContent=tr('Soubor připomínky uložen. Otevři ho a přidej do kalendáře.')}catch(e){}};
+$('remCopy').onclick=async()=>{try{await navigator.clipboard.writeText(appUrl());$('remMsg').textContent=tr('Odkaz zkopírován.')}catch(e){$('paste').value=appUrl();$('remMsg').textContent=appUrl()}};
+
+$('remOff').onclick=()=>{delete S.remT;save();$('remOff').hidden=true;$('remMsg').textContent=tr('Připomínka vypnuta. Událost smaž ještě v kalendáři telefonu.')};
+/* nastavení */
+function rRules(){$('rules').innerHTML=S.rules.length?S.rules.map(r=>{const w=r.cycle.find(Boolean)||{};return `<div class="rule"><i style="background:${esc(w.c)}"></i><span>${esc(tr(PN[r.kind]||''))} · ${esc(w.n)} · ${tr('od')} ${fd(parse(r.start))}</span><button class="btn del" data-del="${esc(r.id)}">${tr('Smazat')}</button></div>`}).join(''):`<p class="hint">${tr('Zatím žádné automatické vyplnění.')}</p>`}
+$('rules').onclick=e=>{const id=e.target.dataset.del;if(!id)return;confirmBox(tr('Smazat toto automatické vyplnění? Ručně zadané dny zůstanou.'),()=>{S.rules=S.rules.filter(r=>r.id!==id);save();rRules();render()})};
+$('openSet').onclick=()=>{$('remT').value=S.remT||'17:00';$('remOff').hidden=!S.remT;paint=null;$('bar').hidden=true;rRules();$('dataMsg').textContent='';$('setOv').hidden=false};
+$('closeSet').onclick=()=>{$('setOv').hidden=true;render()};
+
+/* data */
+const dump=()=>JSON.stringify({app:'planovac-smen',v:4,...S});
+function load(text){try{const o=JSON.parse(text);if(!o||typeof o.days!=='object'||!Array.isArray(o.rules))throw 0;
+  S={days:o.days,rules:o.rules,lang:S.lang||'',remT:S.remT};save();rRules();render();$('dataMsg').textContent=tr('Data načtena.')}catch(e){$('dataMsg').textContent=tr('Tohle nejsou data z plánovače směn.')}}
+let dl=null;
+$('exp').onclick=async()=>{try{if(dl){await dl.save({filename:`smeny-${today}.json`,data:dump()});$('dataMsg').textContent=tr('Soubor uložen.');return}}catch(e){$('dataMsg').textContent=tr('Uložení se nepovedlo. Použij Zkopírovat data.');return}
+  try{const u=URL.createObjectURL(new Blob([dump()],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=`smeny-${today}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('dataMsg').textContent=tr('Soubor uložen.')}
+  catch(e){$('dataMsg').textContent=tr('Ukládání souboru tady není dostupné. Použij Zkopírovat data.')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('dataMsg').textContent=tr('Zkopírováno. Na druhém zařízení vlož do pole níže.')}catch(e){$('paste').value=dump();$('paste').select();$('dataMsg').textContent=tr('Data jsou v poli níže, zkopíruj je ručně.')}};
+$('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(r.result);r.readAsText(f);e.target.value=''};
+$('pasteGo').onclick=()=>{if($('paste').value.trim())load($('paste').value.trim())};
+$('wipe').onclick=()=>confirmBox(tr('Opravdu smazat všechny směny i automatická vyplnění?'),()=>{S={days:{},rules:[],lang:S.lang||''};save();rRules();render();$('dataMsg').textContent=tr('Vše smazáno.')});
+
+const tnodes=[],anodes=[];
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style')||!n.nodeValue.trim()?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode())tnodes.push([n,n.nodeValue.trim()])}
+for(const el of document.querySelectorAll('[placeholder],[aria-label]'))anodes.push([el,el.getAttribute('placeholder'),el.getAttribute('aria-label')]);
+function applyLang(){const nl=(navigator.language||'cs').toLowerCase();LANG=S.lang||(/^(cs|sk)/.test(nl)?'cs':'en');document.documentElement.lang=LANG;
+  for(const[n,o]of tnodes)n.nodeValue=tr(o);
+  for(const[el,p,a]of anodes){if(p)el.setAttribute('placeholder',tr(p));if(a)el.setAttribute('aria-label',tr(a))}
+  document.title=tr('Moje směny');$('lang').value=S.lang||'';rRules();render()}
+$('lang').onchange=e=>{S.lang=e.target.value;save();applyLang()};
+if(FEEDBACK_EMAIL){$('support').hidden=false;$('feedback').href='mailto:'+FEEDBACK_EMAIL+'?subject='+encodeURIComponent(tr('Moje směny')+' – feedback');$('fbAddr').textContent=FEEDBACK_EMAIL}
+paintSw();applyLang();if(remDue())askToday();
+window.addEventListener('hashchange',()=>{if(location.hash==='#dnes')askToday()});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(window.claude&&claude.use)claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
+}
+</script>
+</body>
+</html>
