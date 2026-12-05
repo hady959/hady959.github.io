@@ -157,12 +157,6 @@ textarea{min-height:80px;resize:vertical}
   <div class="row"><button class="btn del" id="wipe">Smazat všechno</button></div>
   <h3>Jazyk / Language</h3>
   <div class="row"><div class="fld"><select id="lang" aria-label="Jazyk / Language"><option value="">Automaticky / Auto</option><option value="cs">Čeština</option><option value="en">English</option></select></div></div>
-  <h3>Připomínka zápisu směny (nepovinná)</h3>
-  <p class="hint">Slouží k tomu, abys nezapomněl každý den zapsat, jestli jsi byl v práci, a měl tak přehled o odpracovaných dnech v měsíci.</p>
-  <p class="hint">Upozornění neposílá tato aplikace, ale kalendář ve tvém mobilu. Do něj se jednou přidá opakovaná událost, která tě každý den v nastavený čas upozorní. Po klepnutí na upozornění otevřeš aplikaci a dnešní den zapíšeš jedním klepnutím.</p>
-  <div class="row"><div class="fld" style="flex:0 1 140px"><label for="remT">Čas</label><input type="time" id="remT" value="17:00"></div><button class="btn pri" id="remAdd" style="align-self:flex-end">Přidat upozornění do kalendáře v mobilu</button></div>
-  <p class="hint">Android s Google Kalendářem: soubor nemusí jít otevřít. Pak v kalendáři vytvoř událost, která se opakuje každý den v tomto čase, a do popisu vlož odkaz na aplikaci.</p>
-  <div class="row"><button class="btn" id="remCopy">Zkopírovat odkaz na aplikaci</button><button class="btn del" id="remOff" hidden>Vypnout připomínku</button><span class="hint" id="remMsg" aria-live="polite"></span></div>
   <div id="support" hidden>
   <h3>Zpětná vazba</h3>
   <p class="hint">Chybí ti něco nebo něco nefunguje? Napiš autorovi.</p>
@@ -180,9 +174,6 @@ textarea{min-height:80px;resize:vertical}
     <div class="row"><div class="fld"><label for="chF">Od</label><input type="time" id="chF"></div><div class="fld"><label for="chE">Do</label><input type="time" id="chE"></div></div>
     <div class="acts"><button class="btn" id="chHalf">Bez času, rozdělit napůl</button><button class="btn pri" id="chTime">Uložit s časem</button></div></div>
 </div></div>
-<div class="ov" id="qOv" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qT"><h2 id="qT">Byl jsi dnes v práci?</h2>
-  <p class="hint" id="qHint">Vyber, co dnes platí:</p><div class="row" id="qBtns"></div>
-  <div class="acts"><button class="btn" id="qSkip">Přeskočit</button></div></div></div>
 <div class="ov" id="cfOv" hidden><div class="sheet" role="alertdialog" aria-modal="true"><h2 id="cfText"></h2><div class="acts"><button class="btn" id="cfNo">Zpět</button><button class="btn pri" id="cfYes">Ano</button></div></div></div>
 
 <style>
@@ -395,38 +386,16 @@ $('chTime').onclick=()=>keepBoth(true);
 $('chHalf').onclick=()=>keepBoth(false);
 $('chNo').onclick=()=>{$('chOv').hidden=true};
 
-/* denní dotaz */
-function knownTypes(){const m=new Map();const add=x=>{if(x&&(x.n||x.o)){const k=(x.n||'')+'|'+x.c;if(!m.has(k))m.set(k,x)}};
-  for(const r of S.rules)r.cycle.forEach(add);for(const k in S.days){const D=S.days[k];add(D.a);add(D.b)}return[...m.values()]}
-function askToday(){const ts=knownTypes();
-  $('qHint').textContent=tr(ts.length?'Vyber, co dnes platí:':'Nejdřív si v kalendáři zadej aspoň jednu směnu.');
-  $('qBtns').innerHTML=ts.map((x,i)=>`<button class="btn" data-q="${i}" style="background:${esc(x.c)};color:${txt(x.c)}">${esc(x.n||tr('Volno'))}</button>`).join('');
-  $('qBtns').onclick=e=>{const i=e.target.dataset.q;if(i===undefined)return;const x=ts[+i],o=S.days[today];
-    S.days[today]={a:{n:x.n,c:x.c,...(x.o?{o:1}:{}),...(x.f?{f:x.f}:{}),...(x.e?{e:x.e}:{})},b:null,note:o&&o.note||''};S.asked=today;save();$('qOv').hidden=true;render()};
-  $('qOv').hidden=false}
-$('qSkip').onclick=()=>{S.asked=today;save();$('qOv').hidden=true};
-function remDue(){if(location.hash==='#dnes')return true;const t=S.remT;if(!t||S.asked===today)return false;
-  const[h,mi]=t.split(':').map(Number);return now.getHours()*60+now.getMinutes()>=h*60+mi&&!(S.days[today]&&S.days[today].a)}
-const appUrl=()=>location.href.split('#')[0]+'#dnes';
-function ics(t){const[h,mi]=t.split(':');const d=today.replace(/-/g,''),st=`${d}T${h}${mi}00`,u='moje-smeny-'+Date.now()+'@local';
-  const T=tr('Moje směny: byl jsi dnes v práci?'),D=tr('Otevři aplikaci a zapiš dnešní den:')+' '+appUrl();
-  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Moje smeny//CS','BEGIN:VEVENT','UID:'+u,'DTSTAMP:'+d+'T000000Z','DTSTART:'+st,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:'+T,'DESCRIPTION:'+D.replace(/,/g,'\\,'),'URL:'+appUrl(),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+T,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
-$('remAdd').onclick=async()=>{const t=$('remT').value||'17:00';S.remT=t;save();$('remOff').hidden=false;const data=ics(t),fn='moje-smeny-pripominka.ics';
-  try{if(dl){await dl.save({filename:fn,data});$('remMsg').textContent=tr('Soubor připomínky uložen. Otevři ho a přidej do kalendáře.');return}}catch(e){}
-  try{const u=URL.createObjectURL(new Blob([data],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('remMsg').textContent=tr('Soubor připomínky uložen. Otevři ho a přidej do kalendáře.')}catch(e){}};
-$('remCopy').onclick=async()=>{try{await navigator.clipboard.writeText(appUrl());$('remMsg').textContent=tr('Odkaz zkopírován.')}catch(e){$('paste').value=appUrl();$('remMsg').textContent=appUrl()}};
-
-$('remOff').onclick=()=>{delete S.remT;save();$('remOff').hidden=true;$('remMsg').textContent=tr('Připomínka vypnuta. Událost smaž ještě v kalendáři telefonu.')};
 /* nastavení */
 function rRules(){$('rules').innerHTML=S.rules.length?S.rules.map(r=>{const w=r.cycle.find(Boolean)||{};return `<div class="rule"><i style="background:${esc(w.c)}"></i><span>${esc(tr(PN[r.kind]||''))} · ${esc(w.n)} · ${tr('od')} ${fd(parse(r.start))}</span><button class="btn del" data-del="${esc(r.id)}">${tr('Smazat')}</button></div>`}).join(''):`<p class="hint">${tr('Zatím žádné automatické vyplnění.')}</p>`}
 $('rules').onclick=e=>{const id=e.target.dataset.del;if(!id)return;confirmBox(tr('Smazat toto automatické vyplnění? Ručně zadané dny zůstanou.'),()=>{S.rules=S.rules.filter(r=>r.id!==id);save();rRules();render()})};
-$('openSet').onclick=()=>{$('remT').value=S.remT||'17:00';$('remOff').hidden=!S.remT;paint=null;$('bar').hidden=true;rRules();$('dataMsg').textContent='';$('setOv').hidden=false};
+$('openSet').onclick=()=>{paint=null;$('bar').hidden=true;rRules();$('dataMsg').textContent='';$('setOv').hidden=false};
 $('closeSet').onclick=()=>{$('setOv').hidden=true;render()};
 
 /* data */
 const dump=()=>JSON.stringify({app:'planovac-smen',v:4,...S});
 function load(text){try{const o=JSON.parse(text);if(!o||typeof o.days!=='object'||!Array.isArray(o.rules))throw 0;
-  S={days:o.days,rules:o.rules,lang:S.lang||'',remT:S.remT};save();rRules();render();$('dataMsg').textContent=tr('Data načtena.')}catch(e){$('dataMsg').textContent=tr('Tohle nejsou data z plánovače směn.')}}
+  S={days:o.days,rules:o.rules,lang:S.lang||''};save();rRules();render();$('dataMsg').textContent=tr('Data načtena.')}catch(e){$('dataMsg').textContent=tr('Tohle nejsou data z plánovače směn.')}}
 let dl=null;
 $('exp').onclick=async()=>{try{if(dl){await dl.save({filename:`smeny-${today}.json`,data:dump()});$('dataMsg').textContent=tr('Soubor uložen.');return}}catch(e){$('dataMsg').textContent=tr('Uložení se nepovedlo. Použij Zkopírovat data.');return}
   try{const u=URL.createObjectURL(new Blob([dump()],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=`smeny-${today}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('dataMsg').textContent=tr('Soubor uložen.')}
@@ -445,8 +414,7 @@ function applyLang(){const nl=(navigator.language||'cs').toLowerCase();LANG=S.la
   document.title=tr('Moje směny');$('lang').value=S.lang||'';rRules();render()}
 $('lang').onchange=e=>{S.lang=e.target.value;save();applyLang()};
 if(FEEDBACK_EMAIL){$('support').hidden=false;$('feedback').href='mailto:'+FEEDBACK_EMAIL+'?subject='+encodeURIComponent(tr('Moje směny')+' – feedback');$('fbAddr').textContent=FEEDBACK_EMAIL}
-paintSw();applyLang();if(remDue())askToday();
-window.addEventListener('hashchange',()=>{if(location.hash==='#dnes')askToday()});
+paintSw();applyLang();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.claude&&claude.use)claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
 }

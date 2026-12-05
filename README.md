@@ -9,7 +9,6 @@ Aplikace: https://moje-smeny.github.io
 - Kalendář měsíce s barevnými směnami, ranní a odpolední směna v jednom dni
 - Automatické vyplnění: Po–Pá, krátký a dlouhý týden, 2 dny – 2 dny, vlastní označení dnů
 - Text ke každému dni
-- Nepovinná denní připomínka přes kalendář v telefonu
 - Čeština a angličtina
 
 ## Soukromí
